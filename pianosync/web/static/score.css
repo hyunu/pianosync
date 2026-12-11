@@ -1,7 +1,8 @@
 /* Score-play mode — shares the studio design system. */
 
-.mode-panel { flex: 1; min-height: 0; }
-.score-mode { overflow: auto; padding: 18px calc(16px + var(--safe-right)) 24px calc(16px + var(--safe-left)); }
+.mode-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.mode-panel[hidden] { display: none !important; }
+.score-mode { display: block; overflow: auto; padding: 18px calc(16px + var(--safe-right)) 24px calc(16px + var(--safe-left)); }
 .score-head {
   display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
   margin-bottom: 14px;
