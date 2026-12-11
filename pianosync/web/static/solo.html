@@ -27,8 +27,8 @@
 <meta name="apple-mobile-web-app-title" content="Piano Sync" />
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-<link rel="stylesheet" href="/static/styles.css?v=7" />
-<link rel="stylesheet" href="/static/solo.css?v=7" />
+<link rel="stylesheet" href="/static/styles.css?v=8" />
+<link rel="stylesheet" href="/static/solo.css?v=8" />
 </head>
 <body>
 
@@ -206,9 +206,14 @@
             <h1>연출 영상 만들기</h1>
             <p>원본의 흐름과 오디오는 그대로 유지하면서 색감·빛·카메라 움직임만 더합니다. 스타일과 강도를 고르고 렌더링하세요.</p>
           </div>
-          <button id="renderBtn" class="btn btn-primary" type="button" disabled>
-            <svg class="ic"><use href="#i-film"/></svg><span>연출 영상 생성</span>
-          </button>
+          <div class="phead-actions">
+            <a id="downloadLinkTop" class="btn btn-primary" href="/api/solo/download" hidden>
+              <svg class="ic"><use href="#i-download"/></svg><span>다운로드</span>
+            </a>
+            <button id="renderBtn" class="btn btn-primary" type="button" disabled>
+              <svg class="ic"><use href="#i-film"/></svg><span>연출 영상 생성</span>
+            </button>
+          </div>
         </div>
 
         <div class="render-prog" id="renderProg" hidden>
@@ -344,6 +349,6 @@
 
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
-<script src="/static/solo.js?v=7"></script>
+<script src="/static/solo.js?v=8"></script>
 </body>
 </html>

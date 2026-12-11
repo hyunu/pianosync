@@ -2,6 +2,11 @@
 (() => {
   "use strict";
 
+  // Bump together with the ?v= query in index.html so support can tell which
+  // build a client is actually running.
+  console.info("[Piano Sync] UI v8");
+  document.documentElement.dataset.uiVersion = "8";
+
   /* ── helpers ─────────────────────────────────────────────────────── */
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -1047,6 +1052,8 @@
       <div class="stat"><span class="k">해상도</span><span class="v">${r.width}×${r.height}</span></div>
       <div class="stat"><span class="k">구간</span><span class="v">${r.segments}<small>개</small></span></div>`;
     $("#resultVideo").src = `/api/download?_=${Date.now()}`;
+    const topLink = $("#downloadLinkTop");
+    if (topLink) { topLink.hidden = false; topLink.href = `/api/download?_=${Date.now()}`; }
     const card = $("#resultBox").closest(".card");
     if (card) requestAnimationFrame(() => card.scrollIntoView({ behavior: "smooth", block: "start" }));
     markSteps();

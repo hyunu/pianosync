@@ -2,6 +2,9 @@
 (() => {
   "use strict";
 
+  console.info("[Piano Sync] Solo UI v8");
+  document.documentElement.dataset.uiVersion = "8";
+
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -835,6 +838,8 @@
       `<div class="stat"><span class="k">${k}</span><span class="v"${String(v).length > 12 ? ' style="font-size:12px"' : ""}>${esc(v)}${s ? `<small>${s}</small>` : ""}</span></div>`).join("");
     $("#resultVideo").src = `/api/solo/result?_=${Date.now()}`;
     $("#downloadLink").href = `/api/solo/download?_=${Date.now()}`;
+    const topLink = $("#downloadLinkTop");
+    if (topLink) { topLink.hidden = false; topLink.href = `/api/solo/download?_=${Date.now()}`; }
     const card = $("#resultBox").closest(".card");
     if (card) requestAnimationFrame(() => card.scrollIntoView({ behavior: "smooth", block: "start" }));
     $("#resultEmpty").hidden = true;

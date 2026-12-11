@@ -1,15 +1,15 @@
 // Piano Sync service worker — thin client shell cache.
 // Strategy: network-first (always fresh when online), falling back to cache offline.
-const CACHE = "pianosync-shell-v7";
+const CACHE = "pianosync-shell-v8";
 const SHELL = [
   "/",
   "/solo",
-  "/static/styles.css?v=7",
-  "/static/score.css?v=7",
-  "/static/app.js?v=7",
-  "/static/score.js?v=7",
-  "/static/solo.css?v=7",
-  "/static/solo.js?v=7",
+  "/static/styles.css?v=8",
+  "/static/score.css?v=8",
+  "/static/app.js?v=8",
+  "/static/score.js?v=8",
+  "/static/solo.css?v=8",
+  "/static/solo.js?v=8",
   "/static/icon.svg",
   "/static/icons/icon-192.png",
   "/static/icons/icon-512.png",

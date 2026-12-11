@@ -291,6 +291,8 @@ button { font-family: inherit; }
 @keyframes fade { from { opacity: 0; transform: translateY(4px); } }
 
 .phead { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+.phead-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.phead-actions .btn { flex: none; }
 .phead-text h1 { font-size: var(--fs-title); font-weight: 600; letter-spacing: -.2px; }
 .phead-text p { margin-top: 4px; font-size: var(--fs-sm); color: var(--fg-2); max-width: 62ch; }
 
@@ -653,6 +655,8 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: none;
   .rail-section, .rail-foot { display: none; }
   .phead { flex-direction: column; }
   .phead .btn { align-self: stretch; }
+  .phead-actions { width: 100%; }
+  .phead-actions .btn { flex: 1 1 0; }
   .source { grid-template-columns: auto 1fr auto; }
   .source-tags { display: none; }
   /* A nested scroll area inside the page scroll traps touch gestures. */
