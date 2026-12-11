@@ -198,6 +198,21 @@ def create_app(
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @app.middleware("http")
+    async def revalidate_shell(request, call_next):
+        """Always revalidate the HTML/CSS/JS shell so client fixes land at once.
+
+        Static assets carry no fingerprint in their URL for the main entry
+        points, so without this a browser (or an installed PWA) can keep a stale
+        stylesheet and never pick up layout fixes.
+        """
+        response = await call_next(request)
+        path = request.url.path
+        if path.startswith("/static/") or path in ("/", "/solo", "/sw.js"):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
     app.state.workspace = ws
     app.state.solo = solo_ws
     app.state.score = score_ws

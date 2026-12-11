@@ -30,8 +30,8 @@
      stack (SF / Segoe / Roboto + Apple SD Gothic Neo / Malgun Gothic) offline. -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-<link rel="stylesheet" href="/static/styles.css" />
-<link rel="stylesheet" href="/static/score.css" />
+<link rel="stylesheet" href="/static/styles.css?v=7" />
+<link rel="stylesheet" href="/static/score.css?v=7" />
 </head>
 <body>
 
@@ -302,10 +302,10 @@
           </div>
           <div id="resultBox" hidden>
             <div class="statgrid" id="renderStats"></div>
-            <video id="resultVideo" controls playsinline></video>
-            <a id="downloadLink" class="btn btn-primary btn-wide" href="/api/download">
+            <a id="downloadLink" class="btn btn-primary btn-wide result-download" href="/api/download">
               <svg class="ic"><use href="#i-download"/></svg><span>다운로드</span>
             </a>
+            <video id="resultVideo" controls playsinline></video>
           </div>
         </div>
       </section>
@@ -378,10 +378,10 @@
 
         <div class="card" id="scoreResultCard" hidden>
           <div class="card-title"><svg class="ic"><use href="#i-download"/></svg><span>결과</span></div>
-          <video id="scoreResultVideo" controls playsinline></video>
-          <a id="scoreDownload" class="btn btn-primary btn-wide" href="/api/score/download">
+          <a id="scoreDownload" class="btn btn-primary btn-wide result-download" href="/api/score/download">
             <svg class="ic"><use href="#i-download"/></svg><span>다운로드</span>
           </a>
+          <video id="scoreResultVideo" controls playsinline></video>
         </div>
       </div>
 
@@ -446,7 +446,7 @@
   </form>
 </dialog>
 
-<script src="/static/score.js"></script>
-<script src="/static/app.js"></script>
+<script src="/static/score.js?v=7"></script>
+<script src="/static/app.js?v=7"></script>
 </body>
 </html>

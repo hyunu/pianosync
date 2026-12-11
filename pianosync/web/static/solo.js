@@ -835,6 +835,8 @@
       `<div class="stat"><span class="k">${k}</span><span class="v"${String(v).length > 12 ? ' style="font-size:12px"' : ""}>${esc(v)}${s ? `<small>${s}</small>` : ""}</span></div>`).join("");
     $("#resultVideo").src = `/api/solo/result?_=${Date.now()}`;
     $("#downloadLink").href = `/api/solo/download?_=${Date.now()}`;
+    const card = $("#resultBox").closest(".card");
+    if (card) requestAnimationFrame(() => card.scrollIntoView({ behavior: "smooth", block: "start" }));
     $("#resultEmpty").hidden = true;
   }
 

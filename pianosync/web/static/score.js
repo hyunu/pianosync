@@ -219,6 +219,7 @@
           $("#scoreResultVideo").src = `/api/score/result?_=${stamp}`;
           $("#scoreDownload").href = `/api/score/download?_=${stamp}`;
           $("#scoreResultCard").hidden = false;
+          requestAnimationFrame(() => $("#scoreResultCard").scrollIntoView({ behavior: "smooth", block: "start" }));
           setBusy("렌더링 완료", 1);
           toast("악보 영상이 완성되었습니다", "ok");
         },
