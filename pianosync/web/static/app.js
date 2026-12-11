@@ -4,8 +4,8 @@
 
   // Bump together with the ?v= query in index.html so support can tell which
   // build a client is actually running.
-  console.info("[Piano Sync] UI v8");
-  document.documentElement.dataset.uiVersion = "8";
+  console.info("[Piano Sync] UI v9");
+  document.documentElement.dataset.uiVersion = "9";
 
   /* ── helpers ─────────────────────────────────────────────────────── */
   const $ = (s) => document.querySelector(s);
@@ -1054,6 +1054,8 @@
     $("#resultVideo").src = `/api/download?_=${Date.now()}`;
     const topLink = $("#downloadLinkTop");
     if (topLink) { topLink.hidden = false; topLink.href = `/api/download?_=${Date.now()}`; }
+    const fab = $("#downloadFab");
+    if (fab) { fab.hidden = false; fab.href = `/api/download?_=${Date.now()}`; }
     const card = $("#resultBox").closest(".card");
     if (card) requestAnimationFrame(() => card.scrollIntoView({ behavior: "smooth", block: "start" }));
     markSteps();

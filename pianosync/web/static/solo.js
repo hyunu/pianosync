@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  console.info("[Piano Sync] Solo UI v8");
-  document.documentElement.dataset.uiVersion = "8";
+  console.info("[Piano Sync] Solo UI v9");
+  document.documentElement.dataset.uiVersion = "9";
 
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -209,6 +209,10 @@
     $("#nextRow").hidden = true;
     $("#resultBox").hidden = true;
     $("#resultEmpty").hidden = false;
+    const fab = $("#downloadFab");
+    if (fab) fab.hidden = true;
+    const topLink = $("#downloadLinkTop");
+    if (topLink) topLink.hidden = true;
     renderSources();
     setStatus("busy", "업로드 중…", null);
 
@@ -840,6 +844,8 @@
     $("#downloadLink").href = `/api/solo/download?_=${Date.now()}`;
     const topLink = $("#downloadLinkTop");
     if (topLink) { topLink.hidden = false; topLink.href = `/api/solo/download?_=${Date.now()}`; }
+    const fab = $("#downloadFab");
+    if (fab) { fab.hidden = false; fab.href = `/api/solo/download?_=${Date.now()}`; }
     const card = $("#resultBox").closest(".card");
     if (card) requestAnimationFrame(() => card.scrollIntoView({ behavior: "smooth", block: "start" }));
     $("#resultEmpty").hidden = true;
@@ -885,6 +891,10 @@
     $("#nextRow").hidden = true;
     $("#resultBox").hidden = true;
     $("#resultEmpty").hidden = false;
+    const fab = $("#downloadFab");
+    if (fab) fab.hidden = true;
+    const topLink = $("#downloadLinkTop");
+    if (topLink) topLink.hidden = true;
     $("#railMoments").hidden = true;
     $("#momentList").innerHTML = "";
     $("#resultVideo").removeAttribute("src");

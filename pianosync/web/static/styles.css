@@ -435,6 +435,15 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: none;
 .btn-sm { height: 28px; padding: 0 10px; font-size: var(--fs-sm); }
 .btn-wide { width: 100%; margin-top: 12px; text-decoration: none; }
 
+/* Result download that never depends on the page being scrolled: a floating
+   pill anchored above the status bar whenever an output file exists. */
+.download-fab {
+  position: fixed; left: 50%; bottom: calc(50px + var(--safe-bottom));
+  transform: translateX(-50%); z-index: 18;
+  height: 46px; padding: 0 22px; border-radius: 999px;
+  text-decoration: none; box-shadow: 0 14px 34px -10px rgba(0, 0, 0, .65);
+}
+
 /* ── tag / stat ────────────────────────────────────────────────────── */
 .tag {
   display: inline-flex; align-items: center; height: 20px; padding: 0 8px;
