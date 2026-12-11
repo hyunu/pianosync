@@ -20,7 +20,9 @@ from ..core.transitions import Segment
 from .mapping import warp_signal_to_reference
 
 #: Length of the anti-click crossfade applied when the audio source changes.
-ANTICLICK_SECONDS = 0.012
+#: Long enough to smooth two different (uncorrelated) performances, short enough
+#: that the cut still reads as a cut.
+ANTICLICK_SECONDS = 0.04
 #: Tiny fade applied at the very start/end of the assembled track.
 EDGE_FADE_SECONDS = 0.006
 
@@ -71,40 +73,74 @@ def _crossfade_chain(
     return acc
 
 
+def _segment_source_start(seg: Segment, source_index: int) -> float:
+    """In-point (seconds) inside the performance backing ``seg``.
+
+    Mirrors :func:`pianosync.video.mapping.plan_segment_timings_multi`: the video
+    for a segment is played at 1x from this point, so the audio must be played at
+    1x from exactly the same point to stay locked to the picture.
+    """
+    raw = float(getattr(seg, "src_start", -1.0) or -1.0)
+    if raw < 0:
+        raw = float(seg.a_start if source_index == 0 else seg.b_start)
+    return max(0.0, raw)
+
+
 def _crossfade_boundaries(
     track: np.ndarray,
+    segments: List[Segment],
     seg_lengths: List[int],
+    seg_starts: List[int],
     source_of_seg: List[int],
-    sources: Dict[int, np.ndarray],
+    raw_sources: Dict[int, np.ndarray],
     fade: int,
 ) -> np.ndarray:
-    """Crossfade ``track`` in place at boundaries where the source changes.
+    """Blend natural continuations across cuts so the join is click-free.
 
-    The length is preserved (unlike :func:`_crossfade_chain`): the outgoing and
-    incoming performances are blended over a short window centred on the cut, so
-    a hard picture cut is click-free while staying in sync.
+    Unlike the old version, this reads each performance at its own 1x in-point
+    (the same clock the video uses) and extends the outgoing/incoming signals
+    past the cut. The output length is preserved and the content stays in sync
+    with the picture, while the two performances are equal-gain blended over a
+    short raised-cosine window centred on the cut.
     """
     if fade <= 1 or len(seg_lengths) <= 1:
         return track
     total = track.size
+    half = max(1, fade // 2)
     offset = 0
     for i in range(len(seg_lengths) - 1):
         offset += seg_lengths[i]
         prev_src = source_of_seg[i]
         next_src = source_of_seg[i + 1]
-        if prev_src == next_src:
+        prev_start = seg_starts[i]
+        next_start = seg_starts[i + 1]
+        contiguous = (
+            prev_src == next_src
+            and abs((prev_start + seg_lengths[i]) - next_start) <= 1
+        )
+        if contiguous:
             continue
-        prev_sig = sources.get(prev_src)
-        next_sig = sources.get(next_src)
+        prev_sig = raw_sources.get(prev_src)
+        next_sig = raw_sources.get(next_src)
         if prev_sig is None or next_sig is None:
             continue
-        half = fade // 2
         lo = max(0, offset - half)
         hi = min(total, offset + half)
         if hi - lo <= 1:
             continue
+        idx = np.arange(lo, hi, dtype=np.float64)
+        # Position inside each performance where the *other* segment would be.
+        prev_pos = prev_start + (idx - (offset - seg_lengths[i]))
+        next_pos = next_start + (idx - offset)
+        prev_vals = np.zeros(idx.size, dtype=np.float32)
+        next_vals = np.zeros(idx.size, dtype=np.float32)
+        prev_ok = (prev_pos >= 0) & (prev_pos <= prev_sig.size - 1)
+        next_ok = (next_pos >= 0) & (next_pos <= next_sig.size - 1)
+        prev_vals[prev_ok] = prev_sig[np.round(prev_pos[prev_ok]).astype(np.int64)]
+        next_vals[next_ok] = next_sig[np.round(next_pos[next_ok]).astype(np.int64)]
         ramp = np.linspace(0.0, 1.0, hi - lo, dtype=np.float32)
-        track[lo:hi] = prev_sig[lo:hi] * (1.0 - ramp) + next_sig[lo:hi] * ramp
+        weight = 0.5 - 0.5 * np.cos(np.pi * ramp)
+        track[lo:hi] = prev_vals * (1.0 - weight) + next_vals * weight
     return track
 
 
@@ -156,17 +192,27 @@ def assemble_audio(
     b_track = warp_signal_to_reference(b_signal, sample_rate, time_map, grid_times)
 
     sources: Dict[int, np.ndarray] = {0: a_track, 1: b_track}
+    raw_sources: Dict[int, np.ndarray] = {0: a_signal, 1: b_signal}
     source_of_seg = [0 if s.source == "A" else 1 for s in segments]
+    seg_starts = [
+        int(round(_segment_source_start(s, src) * sample_rate))
+        for s, src in zip(segments, source_of_seg)
+    ]
 
     if audio_mode in ("A", "single_A"):
         track = a_track.copy()
     elif audio_mode in ("B", "single_B"):
         track = b_track.copy()
     elif audio_mode == "aligned":
+        # The video plays each performance at 1x from its own in-point, so the
+        # audio must do the same. Warping B onto the reference clock (the old
+        # behaviour) drifted against the picture and produced zipper/click
+        # artefacts whenever the time map moved faster or slower than 1x.
         track = np.zeros(total_samples, dtype=np.float32)
         offset = 0
-        for src, length in zip(source_of_seg, seg_lengths):
-            track[offset : offset + length] = sources[src][offset : offset + length]
+        for src, length, src_start in zip(source_of_seg, seg_lengths, seg_starts):
+            sig = raw_sources.get(src, raw_sources[0])
+            track[offset : offset + length] = _slice_grid(sig, src_start, length)
             offset += length
     else:
         track = a_track.copy()
@@ -178,7 +224,9 @@ def assemble_audio(
 
     if audio_mode == "aligned":
         fade = _fade_samples(sample_rate, seg_lengths, ANTICLICK_SECONDS)
-        track = _crossfade_boundaries(track, seg_lengths, source_of_seg, sources, fade)
+        track = _crossfade_boundaries(
+            track, segments, seg_lengths, seg_starts, source_of_seg, raw_sources, fade
+        )
 
     return _edge_fades(track, sample_rate), sample_rate
 
@@ -214,23 +262,28 @@ def assemble_audio_multi(
     start = int(round(a_first * sample_rate))
 
     sources: Dict[int, np.ndarray] = {}
+    raw_sources: Dict[int, np.ndarray] = {}
     for k, (signal, sr, time_map) in enumerate(track_signals):
         signal = np.asarray(signal, dtype=np.float32)
+        tracked = _resample_linear(signal, sr, sample_rate)
+        raw_sources[k] = tracked
         if time_map is None:
-            tracked = _resample_linear(signal, sr, sample_rate)
             sources[k] = _slice_grid(tracked, start, total_samples)
         else:
-            tracked = _resample_linear(signal, sr, sample_rate)
             sources[k] = warp_signal_to_reference(tracked, sample_rate, time_map, grid_times)
 
     source_of_seg = [int(getattr(s, "source_index", 0) or 0) for s in segments]
+    seg_starts = [
+        int(round(_segment_source_start(s, src) * sample_rate))
+        for s, src in zip(segments, source_of_seg)
+    ]
 
     if audio_mode == "aligned":
         track = np.zeros(total_samples, dtype=np.float32)
         offset = 0
-        for src, length in zip(source_of_seg, seg_lengths):
-            sig = sources.get(src, sources[0])
-            track[offset : offset + length] = sig[offset : offset + length]
+        for src, length, src_start in zip(source_of_seg, seg_lengths, seg_starts):
+            sig = raw_sources.get(src, raw_sources[0])
+            track[offset : offset + length] = _slice_grid(sig, src_start, length)
             offset += length
     else:
         pick = 0
@@ -245,6 +298,8 @@ def assemble_audio_multi(
 
     if audio_mode == "aligned":
         fade = _fade_samples(sample_rate, seg_lengths, ANTICLICK_SECONDS)
-        track = _crossfade_boundaries(track, seg_lengths, [int(getattr(s, "source_index", 0) or 0) for s in segments], sources, fade)
+        track = _crossfade_boundaries(
+            track, segments, seg_lengths, seg_starts, source_of_seg, raw_sources, fade
+        )
 
     return _edge_fades(track, sample_rate), sample_rate

@@ -87,6 +87,47 @@ def test_dip_effect_keeps_length():
     assert abs(out.size - int(6.0 * sr)) <= 2
 
 
+def test_aligned_audio_plays_each_source_at_native_speed():
+    """Aligned audio must follow the picture: 1x from the segment in-point.
+
+    The time map here runs B at 2x. Warping B onto the A clock (the old
+    behaviour) would play B's 4-8 s window; the rendered video actually plays
+    B's 1-3 s window, so the audio has to match that.
+    """
+    sr = 8000
+    a = np.zeros(int(6.0 * sr), dtype=np.float32)
+    t = np.arange(int(8.0 * sr), dtype=np.float32) / sr
+    b = np.sin(2 * np.pi * 220 * t).astype(np.float32)
+    segs = [
+        Segment(0, "A", 0.0, 2.0, 0.0, 2.0, 0.9, "interval"),
+        Segment(1, "B", 2.0, 4.0, 1.0, 3.0, 0.9, "interval", source_index=1, src_start=1.0),
+    ]
+    a_axis = np.linspace(0, 8, 801)
+    tm = _time_map(a_axis, a_axis, a_axis * 2.0, a_axis / 2.0)
+    out, _ = assemble_audio(segs, tm, a, sr, b, sr, audio_mode="aligned")
+    got = out[int(2.15 * sr) : int(3.85 * sr)]
+    expected = b[int(1.15 * sr) : int(2.85 * sr)]
+    assert got.size == expected.size
+    assert np.allclose(got, expected, atol=1e-5)
+
+
+def test_aligned_audio_switches_at_each_cut():
+    sr = 8000
+    a = np.zeros(int(6.0 * sr), dtype=np.float32)
+    b = np.zeros(int(8.0 * sr), dtype=np.float32)
+    # Put a marker 1.2 s into B; aligned audio must reach it 1.2 s after the cut.
+    b[int(1.2 * sr)] = 1.0
+    segs = [
+        Segment(0, "A", 0.0, 2.0, 0.0, 2.0, 0.9, "interval"),
+        Segment(1, "B", 2.0, 4.0, 1.0, 3.0, 0.9, "interval", source_index=1, src_start=1.0),
+    ]
+    a_axis = np.linspace(0, 8, 801)
+    tm = _time_map(a_axis, a_axis, a_axis * 2.0, a_axis / 2.0)
+    out, _ = assemble_audio(segs, tm, a, sr, b, sr, audio_mode="aligned")
+    marker = int((2.0 + 0.2) * sr)  # B's marker sits 1.2 s in, i.e. 0.2 s after src_start.
+    assert abs(float(out[marker - 2 : marker + 3].max()) - 1.0) < 1e-3
+
+
 def test_empty_mode_returns_empty():
     sr = 8000
     a = np.ones(int(6.0 * sr), dtype=np.float32)
